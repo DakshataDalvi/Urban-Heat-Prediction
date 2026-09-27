@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #F5F8F6;
+    color: #16352E;
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Light climate card utilities */
+.climate-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE8E3;
+  border-radius: 1rem; /* 16px */
+  box-shadow: 0 1px 3px 0 rgba(22, 53, 46, 0.04);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.climate-card:hover {
+  border-color: #B2D8CD;
+  box-shadow: 0 4px 12px 0 rgba(8, 127, 91, 0.06);
+}
+
+.climate-card-elevated {
+  background-color: #FFFFFF;
+  border: 1px solid #C8DDD6;
+  border-radius: 1rem;
+  box-shadow: 0 4px 16px -2px rgba(22, 53, 46, 0.08);
+}
+
+.climate-panel-subtle {
+  background-color: #EEF5F1;
+  border: 1px solid #DCE8E3;
+  border-radius: 0.75rem;
+}
+
+/* Custom Light Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F8F6;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C8DDD6;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94BAAD;
+}
+
+/* Leaflet Map Light Mode Overrides */
+.leaflet-container {
+  background-color: #EBF2EE !important;
+  font-family: inherit !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #FFFFFF !important;
+  color: #16352E !important;
+  border: 1px solid #DCE8E3 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 25px -5px rgba(22, 53, 46, 0.15) !important;
+}
+
+.leaflet-popup-tip {
+  background: #FFFFFF !important;
+}
+
+.leaflet-control-zoom a {
+  background-color: #FFFFFF !important;
+  color: #087F5B !important;
+  border-color: #DCE8E3 !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #EEF5F1 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(245, 248, 246, 0.85) !important;
+  color: #64756F !important;
+  font-size: 10px !important;
+}
+.leaflet-control-attribution a {
+  color: #087F5B !important;
+}
