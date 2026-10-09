@@ -1,0 +1,1 @@
+[{"feature":"year","shap_value":3.4928,"pct":33.9},{"feature":"NDVI","shap_value":2.9907,"pct":29},{"feature":"NDWI","shap_value":1.982,"pct":19.2},{"feature":"NDBI","shap_value":0.8516,"pct":8.3},{"feature":"longitude","shap_value":0.5198,"pct":5},{"feature":"latitude","shap_value":0.4723,"pct":4.6}]

@@ -1,10 +1,10 @@
 import React from 'react';
-import { Filter, RotateCcw, MapPin, Calendar, Flame, X } from 'lucide-react';
+import { Filter, RotateCcw, MapPin, Calendar, Flame, X, Star } from 'lucide-react';
 import { useFilters } from '../../context/FilterContext';
-import type { CityName, HeatSeverity } from '../../types/data';
+import type { CityName, HeatLevel, PriorityLevel } from '../../types/data';
 
 export const GlobalFilterBar: React.FC = () => {
-  const { filters, setCity, setYear, setSeverity, resetFilters, activeFilterCount } = useFilters();
+  const { filters, setCity, setYear, setSeverity, setPriority, resetFilters, activeFilterCount } = useFilters();
 
   return (
     <div className="bg-white/80 backdrop-blur-md border-b border-[#DCE8E3] px-4 sm:px-6 py-2.5">
@@ -20,7 +20,7 @@ export const GlobalFilterBar: React.FC = () => {
           )}
         </div>
 
-        {/* Center: Light Select Dropdowns */}
+        {/* Center: Select Dropdowns */}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* City Filter */}
           <div className="relative flex items-center">
@@ -30,7 +30,7 @@ export const GlobalFilterBar: React.FC = () => {
               onChange={(e) => setCity(e.target.value as CityName)}
               className="pl-8 pr-7 py-1 bg-[#EEF5F1] hover:bg-white border border-[#DCE8E3] rounded-lg text-xs font-medium text-[#16352E] focus:outline-none focus:border-[#087F5B] transition-colors appearance-none cursor-pointer shadow-xs"
             >
-              <option value="All Regions">All Regions (Mumbai & Pune)</option>
+              <option value="All Regions">Both Cities</option>
               <option value="Mumbai">Mumbai</option>
               <option value="Pune">Pune</option>
             </select>
@@ -44,26 +44,44 @@ export const GlobalFilterBar: React.FC = () => {
               onChange={(e) => setYear(e.target.value === 'All Years' ? 'All Years' : Number(e.target.value))}
               className="pl-8 pr-7 py-1 bg-[#EEF5F1] hover:bg-white border border-[#DCE8E3] rounded-lg text-xs font-medium text-[#16352E] focus:outline-none focus:border-[#087F5B] transition-colors appearance-none cursor-pointer shadow-xs"
             >
-              <option value="All Years">2020–2025 (All Years)</option>
+              <option value="All Years">All Years</option>
+              <option value="2025">2025</option>
               <option value="2024">2024</option>
               <option value="2023">2023</option>
               <option value="2022">2022</option>
               <option value="2021">2021</option>
+              <option value="2020">2020</option>
             </select>
           </div>
 
-          {/* Severity Filter */}
+          {/* Heat Level Filter */}
           <div className="relative flex items-center">
             <Flame className="w-3.5 h-3.5 text-[#64756F] absolute left-2.5 pointer-events-none" />
             <select
               value={filters.severity}
-              onChange={(e) => setSeverity(e.target.value as HeatSeverity | 'All Severities')}
+              onChange={(e) => setSeverity(e.target.value as HeatLevel | 'All Severities')}
               className="pl-8 pr-7 py-1 bg-[#EEF5F1] hover:bg-white border border-[#DCE8E3] rounded-lg text-xs font-medium text-[#16352E] focus:outline-none focus:border-[#087F5B] transition-colors appearance-none cursor-pointer shadow-xs"
             >
               <option value="All Severities">All Heat Levels</option>
-              <option value="High">High Heat (&gt;38°C)</option>
-              <option value="Moderate">Moderate Heat (35-38°C)</option>
-              <option value="Low">Low Heat (&lt;35°C)</option>
+              <option value="High">High (&gt;38°C)</option>
+              <option value="Moderate">Moderate (35–38°C)</option>
+              <option value="Low">Low (&lt;35°C)</option>
+            </select>
+          </div>
+
+          {/* Priority Filter */}
+          <div className="relative flex items-center">
+            <Star className="w-3.5 h-3.5 text-[#64756F] absolute left-2.5 pointer-events-none" />
+            <select
+              value={filters.priority}
+              onChange={(e) => setPriority(e.target.value as PriorityLevel | 'All Priorities')}
+              className="pl-8 pr-7 py-1 bg-[#EEF5F1] hover:bg-white border border-[#DCE8E3] rounded-lg text-xs font-medium text-[#16352E] focus:outline-none focus:border-[#087F5B] transition-colors appearance-none cursor-pointer shadow-xs"
+            >
+              <option value="All Priorities">All Priorities</option>
+              <option value="Very High">Very High Priority</option>
+              <option value="High">High Priority</option>
+              <option value="Medium">Medium Priority</option>
+              <option value="Low">Low Priority</option>
             </select>
           </div>
 
@@ -84,7 +102,7 @@ export const GlobalFilterBar: React.FC = () => {
       {/* Active Filter Chips */}
       {activeFilterCount > 0 && (
         <div className="mt-2 pt-2 border-t border-[#EEF5F1] flex items-center gap-2 flex-wrap text-xs">
-          <span className="text-[#64756F] text-[11px]">Active Filters:</span>
+          <span className="text-[#64756F] text-[11px]">Active:</span>
           {filters.city !== 'All Regions' && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DDF5EA] text-[#087F5B] border border-[#087F5B]/20 text-[11px]">
               City: {filters.city}
@@ -105,6 +123,14 @@ export const GlobalFilterBar: React.FC = () => {
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DDF5EA] text-[#087F5B] border border-[#087F5B]/20 text-[11px]">
               Heat: {filters.severity}
               <button onClick={() => setSeverity('All Severities')} className="hover:text-[#16352E]">
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+          {filters.priority !== 'All Priorities' && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#DDF5EA] text-[#087F5B] border border-[#087F5B]/20 text-[11px]">
+              Priority: {filters.priority}
+              <button onClick={() => setPriority('All Priorities')} className="hover:text-[#16352E]">
                 <X className="w-3 h-3" />
               </button>
             </span>

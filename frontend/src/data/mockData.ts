@@ -302,12 +302,15 @@ export const MOCK_CITY_STATS: CityStats[] = [
     peakTemp: 41.5,
     minTemp: 32.5,
     recordCount: 8,
+    highHeatCount: 4,
     highHeatPct: 50.0,
     moderateHeatPct: 25.0,
     lowHeatPct: 25.0,
     avgNdvi: 0.25,
     avgNdbi: 0.51,
-    avgNdwi: -0.08
+    avgNdwi: -0.08,
+    veryHighPriority: 2,
+    highPriority: 3
   },
   {
     city: 'Mumbai',
@@ -315,12 +318,15 @@ export const MOCK_CITY_STATS: CityStats[] = [
     peakTemp: 42.0,
     minTemp: 31.8,
     recordCount: 8,
+    highHeatCount: 5,
     highHeatPct: 62.5,
     moderateHeatPct: 12.5,
     lowHeatPct: 25.0,
     avgNdvi: 0.20,
     avgNdbi: 0.62,
-    avgNdwi: -0.05
+    avgNdwi: -0.05,
+    veryHighPriority: 3,
+    highPriority: 4
   }
 ];
 

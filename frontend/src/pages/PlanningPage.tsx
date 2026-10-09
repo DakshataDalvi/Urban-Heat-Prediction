@@ -1,213 +1,274 @@
-import React, { useState } from 'react';
-import { Trees, Building2, Droplets, RotateCcw, CheckCircle2, Info, ArrowRight } from 'lucide-react';
-import { MOCK_THERMAL_POINTS, MOCK_INTERVENTIONS } from '../data/mockData';
+import React, { useState, useEffect } from 'react';
+import { Trees, Search, AlertTriangle, Info, Star, ChevronDown, ChevronUp } from 'lucide-react';
+import type { RecommendationPoint } from '../types/data';
+import { useFilters } from '../context/FilterContext';
+import { loadRecommendations, getTopPriorityAreas } from '../services/csvDataService';
 import { GlassCard } from '../components/common/GlassCard';
-import { StatusBadge } from '../components/common/StatusBadge';
+import { SkeletonChart } from '../components/common/SkeletonLoader';
+
+const PRIORITY_STYLES: Record<string, string> = {
+  'Very High': 'bg-red-100 text-red-700 border-red-200',
+  'High':      'bg-orange-100 text-orange-700 border-orange-200',
+  'Medium':    'bg-amber-100 text-amber-700 border-amber-200',
+  'Low':       'bg-green-100 text-green-700 border-green-200',
+};
+
+const HEAT_STYLES: Record<string, string> = {
+  'High':     'bg-red-100 text-red-700',
+  'Moderate': 'bg-amber-100 text-amber-700',
+  'Low':      'bg-green-100 text-green-700',
+};
 
 export const PlanningPage: React.FC = () => {
-  const [selectedPointId, setSelectedPointId] = useState<string>(MOCK_THERMAL_POINTS[0].id);
-  const [vegDelta, setVegDelta] = useState<number>(0.15);     // +0.15 NDVI
-  const [builtDelta, setBuiltDelta] = useState<number>(-0.10); // -0.10 NDBI
-  const [moistureDelta, setMoistureDelta] = useState<number>(0.10); // +0.10 NDWI
+  const { filters } = useFilters();
+  const [allRecs, setAllRecs] = useState<RecommendationPoint[]>([]);
+  const [filtered, setFiltered] = useState<RecommendationPoint[]>([]);
+  const [displayRecs, setDisplayRecs] = useState<RecommendationPoint[]>([]);
+  const [topAreas, setTopAreas] = useState<RecommendationPoint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [sortField, setSortField] = useState<'priority_score' | 'predicted_lst'>('priority_score');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 20;
 
-  const baseline = MOCK_THERMAL_POINTS.find(p => p.id === selectedPointId) || MOCK_THERMAL_POINTS[0];
+  useEffect(() => {
+    loadRecommendations().then(recs => {
+      setAllRecs(recs);
+      setTopAreas(getTopPriorityAreas(recs, 10));
+      setLoading(false);
+    });
+  }, []);
 
-  // Illustrative response calculation (-1.5°C per +0.1 NDVI, +1.2°C per +0.1 NDBI, -0.8°C per +0.1 NDWI)
-  const tempResponseDelta = Number(((vegDelta * -2.2) + (builtDelta * 1.8) + (moistureDelta * -1.2)).toFixed(1));
-  const illustrativeScenarioTemp = Number((baseline.lst + tempResponseDelta).toFixed(1));
+  useEffect(() => {
+    let data = allRecs;
+    if (filters.city !== 'All Regions') {
+      data = data.filter(r => r.city === filters.city);
+    }
+    if (filters.year !== 'All Years') {
+      data = data.filter(r => r.year === Number(filters.year));
+    }
+    if (filters.severity !== 'All Severities') {
+      data = data.filter(r => r.heat_level === filters.severity);
+    }
+    if (filters.priority !== 'All Priorities') {
+      data = data.filter(r => r.priority === filters.priority);
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      data = data.filter(r =>
+        r.recommendation.toLowerCase().includes(q) ||
+        r.city.toLowerCase().includes(q) ||
+        r.priority.toLowerCase().includes(q)
+      );
+    }
+    const sorted = [...data].sort((a, b) => {
+      const diff = sortField === 'priority_score'
+        ? a.priority_score - b.priority_score
+        : a.predicted_lst - b.predicted_lst;
+      return sortAsc ? diff : -diff;
+    });
+    setFiltered(sorted);
+    setPage(0);
+    setDisplayRecs(sorted.slice(0, PAGE_SIZE));
+  }, [allRecs, filters, search, sortField, sortAsc]);
 
-  const resetScenario = () => {
-    setVegDelta(0.15);
-    setBuiltDelta(-0.10);
-    setMoistureDelta(0.10);
+  const loadMore = () => {
+    const next = page + 1;
+    setPage(next);
+    setDisplayRecs(filtered.slice(0, (next + 1) * PAGE_SIZE));
   };
+
+  const toggleSort = (field: 'priority_score' | 'predicted_lst') => {
+    if (sortField === field) setSortAsc(a => !a);
+    else { setSortField(field); setSortAsc(false); }
+  };
+
+  const SortIcon = ({ field }: { field: typeof sortField }) =>
+    sortField !== field ? null :
+    sortAsc ? <ChevronUp className="w-3 h-3 inline ml-0.5" /> : <ChevronDown className="w-3 h-3 inline ml-0.5" />;
+
+  // Recommendation type summary
+  const recTypeCounts: Record<string, number> = {};
+  filtered.forEach(r => { recTypeCounts[r.recommendation] = (recTypeCounts[r.recommendation] || 0) + 1; });
+  const topRecTypes = Object.entries(recTypeCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   return (
     <div className="space-y-6">
-      {/* Top Section */}
+      {/* Header */}
       <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold text-[#16352E]">
           <Trees className="w-4 h-4 text-[#087F5B]" />
-          <span>Intervention Planning & Green Urban Recommendations</span>
+          <span>Smart Green-City Recommendations (Week 8)</span>
         </div>
-        <button
-          onClick={resetScenario}
-          className="px-3 py-1 rounded-lg bg-[#EEF5F1] hover:bg-[#DDF5EA] text-[#087F5B] text-xs font-semibold flex items-center gap-1.5 border border-[#DCE8E3] transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Scenario</span>
-        </button>
+        <div className="text-xs text-[#64756F]">
+          Showing <strong className="text-[#16352E]">{filtered.length.toLocaleString()}</strong> of{' '}
+          <strong className="text-[#16352E]">{allRecs.length.toLocaleString()}</strong> recommendation locations
+        </div>
       </GlassCard>
 
-      {/* Intervention Planning Sandbox Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column: Sliders */}
-        <GlassCard elevated className="space-y-5">
-          <div className="border-b border-[#EEF5F1] pb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#16352E] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#087F5B]" />
-              <span>Intervention Scenario Parameters</span>
+      {/* Top Priority Areas */}
+      <GlassCard elevated className="space-y-4">
+        <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-3">
+          <div>
+            <h3 className="text-base font-bold text-[#16352E] flex items-center gap-2">
+              <Star className="w-4 h-4 text-[#087F5B]" />
+              <span>Top Priority Areas for Intervention</span>
             </h3>
-            <span className="text-[10px] text-[#64756F] font-mono">Select & Adjust</span>
+            <p className="text-xs text-[#64756F]">Sorted by priority score (highest = most urgent)</p>
           </div>
-
-          {/* Location Selector */}
-          <div className="space-y-1.5">
-            <label className="text-xs text-[#64756F] font-semibold">Select Target Location:</label>
-            <select
-              value={selectedPointId}
-              onChange={(e) => setSelectedPointId(e.target.value)}
-              className="w-full p-2.5 bg-[#EEF5F1] border border-[#DCE8E3] rounded-xl text-xs font-bold text-[#16352E] focus:outline-none focus:border-[#087F5B] cursor-pointer"
-            >
-              {MOCK_THERMAL_POINTS.map((pt) => (
-                <option key={pt.id} value={pt.id}>
-                  {pt.zoneName} ({pt.city}) — Baseline LST: {pt.lst}°C
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Current LST Summary */}
-          <div className="p-3 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] flex justify-between items-center text-xs">
-            <span className="text-[#64756F]">Baseline LST: <strong className="text-[#16352E] font-mono">{baseline.lst}°C</strong></span>
-            <span className="text-[#64756F]">NDVI: <strong className="text-[#087F5B] font-mono">{baseline.ndvi}</strong></span>
-            <span className="text-[#64756F]">NDBI: <strong className="text-[#D97706] font-mono">{baseline.ndbi}</strong></span>
-          </div>
-
-          {/* Potential Interventions Sliders */}
-          <div className="space-y-4 pt-1">
-            <div className="text-xs font-bold text-[#16352E]">Potential Interventions:</div>
-
-            {/* Slider 1: Tree Canopy */}
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-[#087F5B]">
-                  <Trees className="w-3.5 h-3.5 text-[#087F5B]" />
-                  <span>🌳 Tree & Green Canopy</span>
-                </span>
-                <span className="font-mono font-bold text-[#087F5B] text-xs">
-                  {vegDelta >= 0 ? `+${vegDelta.toFixed(2)}` : vegDelta.toFixed(2)} NDVI
-                </span>
-              </div>
-              <input
-                type="range"
-                min="-0.30"
-                max="0.30"
-                step="0.05"
-                value={vegDelta}
-                onChange={(e) => setVegDelta(parseFloat(e.target.value))}
-                className="w-full h-2 bg-[#EEF5F1] rounded-lg appearance-none cursor-pointer accent-[#087F5B]"
-              />
-            </div>
-
-            {/* Slider 2: Green Roofs & Cool Surfaces */}
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-[#D97706]">
-                  <Building2 className="w-3.5 h-3.5 text-[#D97706]" />
-                  <span>🏢 Cool Roofs & Reflective Surfaces</span>
-                </span>
-                <span className="font-mono font-bold text-[#D97706] text-xs">
-                  {builtDelta >= 0 ? `+${builtDelta.toFixed(2)}` : builtDelta.toFixed(2)} NDBI
-                </span>
-              </div>
-              <input
-                type="range"
-                min="-0.30"
-                max="0.30"
-                step="0.05"
-                value={builtDelta}
-                onChange={(e) => setBuiltDelta(parseFloat(e.target.value))}
-                className="w-full h-2 bg-[#EEF5F1] rounded-lg appearance-none cursor-pointer accent-[#F59E0B]"
-              />
-            </div>
-
-            {/* Slider 3: Water Retention */}
-            <div className="space-y-1.5">
-              <div className="flex justify-between items-center text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-[#0284C7]">
-                  <Droplets className="w-3.5 h-3.5 text-[#0284C7]" />
-                  <span>💧 Water Retention & Bioswales</span>
-                </span>
-                <span className="font-mono font-bold text-[#0284C7] text-xs">
-                  {moistureDelta >= 0 ? `+${moistureDelta.toFixed(2)}` : moistureDelta.toFixed(2)} NDWI
-                </span>
-              </div>
-              <input
-                type="range"
-                min="-0.30"
-                max="0.30"
-                step="0.05"
-                value={moistureDelta}
-                onChange={(e) => setMoistureDelta(parseFloat(e.target.value))}
-                className="w-full h-2 bg-[#EEF5F1] rounded-lg appearance-none cursor-pointer accent-[#38BDF8]"
-              />
-            </div>
-          </div>
-        </GlassCard>
-
-        {/* Right Column: Estimated Change Output */}
-        <GlassCard elevated className="space-y-4 flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="border-b border-[#EEF5F1] pb-3 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#16352E]">Estimated Microclimate Impact</h3>
-              <StatusBadge variant="forest" customText="Illustrative Simulation" />
-            </div>
-
-            {/* Change Result Box */}
-            <div className="p-4 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] text-center space-y-2">
-              <span className="text-xs text-[#64756F] font-semibold uppercase">Predicted LST Trajectory</span>
-              <div className="flex items-center justify-center gap-3 font-mono">
-                <span className="text-2xl font-extrabold text-[#16352E]">{baseline.lst}°C</span>
-                <ArrowRight className="w-5 h-5 text-[#087F5B]" />
-                <span className="text-3xl font-extrabold text-[#087F5B]">{illustrativeScenarioTemp}°C</span>
-              </div>
-              <p className="text-xs font-bold text-[#087F5B]">
-                {tempResponseDelta <= 0 ? `${tempResponseDelta}°C Cooling Effect` : `+${tempResponseDelta}°C Heating Effect`}
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-white border border-[#DCE8E3] text-xs text-[#64756F] leading-relaxed flex items-start gap-2">
-              <Info className="w-4 h-4 text-[#087F5B] shrink-0 mt-0.5" />
-              <span>
-                <strong>Note:</strong> Simulated outcomes demonstrate prospective planning scenarios for interface preview purposes.
-              </span>
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-
-      {/* THREE Compact Recommendation Cards Maximum */}
-      <div className="space-y-3">
-        <div className="text-sm font-extrabold text-[#16352E]">Top 3 Recommended Planning Actions:</div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {MOCK_INTERVENTIONS.slice(0, 3).map((rec) => (
-            <GlassCard key={rec.id} className="space-y-3 flex flex-col justify-between">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EEF5F1] text-[#087F5B] border border-[#DCE8E3]">
-                    {rec.category}
-                  </span>
-                  <StatusBadge variant={rec.priority === 'High' ? 'high' : 'moderate'} customText={rec.priority} />
-                </div>
-                
-                <h4 className="text-xs font-bold text-[#16352E] leading-snug">{rec.title}</h4>
-                <p className="text-[11px] text-[#64756F]">{rec.locationName} ({rec.city})</p>
-
-                <div className="p-2.5 rounded-xl bg-[#EEF5F1]/70 border border-[#DCE8E3] text-[11px] space-y-1">
-                  <strong className="text-[#14532D] block">Why?</strong>
-                  <p className="text-[#64756F] leading-relaxed">{rec.rationale}</p>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-[#EEF5F1] text-[11px] text-[#087F5B] font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Recommended Priority Action</span>
-              </div>
-            </GlassCard>
-          ))}
         </div>
+
+        {loading ? <SkeletonChart /> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-[#16352E]">
+              <thead className="bg-[#EEF5F1] text-[#64756F] font-semibold text-[10px] uppercase border-b border-[#DCE8E3]">
+                <tr>
+                  <th className="py-2.5 px-3">#</th>
+                  <th className="py-2.5 px-3">City</th>
+                  <th className="py-2.5 px-3">Predicted LST</th>
+                  <th className="py-2.5 px-3">Heat Level</th>
+                  <th className="py-2.5 px-3">Priority Score</th>
+                  <th className="py-2.5 px-3">Priority</th>
+                  <th className="py-2.5 px-3">Recommendation</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF5F1]">
+                {topAreas.map((r, i) => (
+                  <tr key={i} className="hover:bg-[#EEF5F1]/50 transition-colors">
+                    <td className="py-2.5 px-3 text-[#64756F] font-mono">#{i + 1}</td>
+                    <td className="py-2.5 px-3 font-semibold text-[#16352E]">{r.city}</td>
+                    <td className="py-2.5 px-3 font-bold text-[#087F5B] font-mono">{r.predicted_lst}°C</td>
+                    <td className="py-2.5 px-3">
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${HEAT_STYLES[r.heat_level] ?? ''}`}>
+                        {r.heat_level}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 font-mono font-bold text-[#16352E]">{r.priority_score}</td>
+                    <td className="py-2.5 px-3">
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${PRIORITY_STYLES[r.priority] ?? ''}`}>
+                        {r.priority}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-[#64756F] text-[11px] max-w-[200px]">{r.recommendation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </GlassCard>
+
+      {/* Recommendation Type Summary */}
+      {!loading && topRecTypes.length > 0 && (
+        <GlassCard className="space-y-3">
+          <div className="border-b border-[#EEF5F1] pb-2.5">
+            <h3 className="text-sm font-bold text-[#16352E]">Recommendation Distribution (Filtered)</h3>
+            <p className="text-xs text-[#64756F] mt-0.5">Most common recommendations in current filter set</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {topRecTypes.map(([rec, count]) => (
+              <div key={rec} className="p-3 rounded-xl bg-[#EEF5F1]/60 border border-[#DCE8E3] flex items-center justify-between gap-2">
+                <span className="text-xs text-[#16352E] font-medium leading-snug">{rec}</span>
+                <span className="text-xs font-bold text-[#087F5B] font-mono shrink-0 bg-white px-2 py-0.5 rounded border border-[#DCE8E3]">
+                  {count.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
+      )}
+
+      {/* Searchable Recommendations Table */}
+      <GlassCard className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EEF5F1] pb-3">
+          <h3 className="text-sm font-bold text-[#16352E]">All Recommendations</h3>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#64756F] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search by recommendation, city..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pl-8 pr-3 py-1 bg-[#EEF5F1] border border-[#DCE8E3] rounded-lg text-xs focus:outline-none focus:border-[#087F5B] w-64"
+            />
+          </div>
+        </div>
+
+        {loading ? <SkeletonChart /> : displayRecs.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[#64756F] flex flex-col items-center gap-2">
+            <AlertTriangle className="w-6 h-6 text-amber-400" />
+            <p>No recommendations match current filters. Try adjusting the filters above.</p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-[#16352E]">
+                <thead className="bg-[#EEF5F1] text-[#64756F] font-semibold text-[10px] uppercase border-b border-[#DCE8E3]">
+                  <tr>
+                    <th className="py-2.5 px-3">City</th>
+                    <th
+                      className="py-2.5 px-3 cursor-pointer hover:text-[#16352E] select-none"
+                      onClick={() => toggleSort('predicted_lst')}
+                    >
+                      Predicted LST <SortIcon field="predicted_lst" />
+                    </th>
+                    <th className="py-2.5 px-3">Heat Level</th>
+                    <th
+                      className="py-2.5 px-3 cursor-pointer hover:text-[#16352E] select-none"
+                      onClick={() => toggleSort('priority_score')}
+                    >
+                      Priority Score <SortIcon field="priority_score" />
+                    </th>
+                    <th className="py-2.5 px-3">Priority</th>
+                    <th className="py-2.5 px-3">Recommendation</th>
+                    <th className="py-2.5 px-3">NDVI</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEF5F1]">
+                  {displayRecs.map((r, i) => (
+                    <tr key={i} className="hover:bg-[#EEF5F1]/50 transition-colors">
+                      <td className="py-2 px-3 font-semibold text-[#16352E]">{r.city}</td>
+                      <td className="py-2 px-3 font-bold text-[#087F5B] font-mono">{r.predicted_lst}°C</td>
+                      <td className="py-2 px-3">
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${HEAT_STYLES[r.heat_level] ?? ''}`}>
+                          {r.heat_level}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[#16352E]">{r.priority_score}</td>
+                      <td className="py-2 px-3">
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${PRIORITY_STYLES[r.priority] ?? ''}`}>
+                          {r.priority}
+                        </span>
+                      </td>
+                      <td className="py-2 px-3 text-[#64756F] text-[11px]">{r.recommendation}</td>
+                      <td className="py-2 px-3 font-mono text-[#087F5B]">{r.ndvi.toFixed(3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {displayRecs.length < filtered.length && (
+              <div className="flex items-center justify-center pt-2">
+                <button
+                  onClick={loadMore}
+                  className="px-4 py-2 rounded-xl bg-[#EEF5F1] hover:bg-[#DDF5EA] border border-[#DCE8E3] text-xs font-semibold text-[#087F5B] transition-colors"
+                >
+                  Load More ({(filtered.length - displayRecs.length).toLocaleString()} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </GlassCard>
+
+      {/* Disclaimer */}
+      <div className="p-4 rounded-2xl bg-[#EEF5F1] border border-[#DCE8E3] text-xs text-[#64756F] flex items-start gap-2.5">
+        <Info className="w-4 h-4 text-[#087F5B] shrink-0 mt-0.5" />
+        <p className="leading-relaxed text-[11px]">
+          <strong className="text-[#16352E]">Disclaimer:</strong> The recommendations are rule-based decision-support suggestions derived from satellite indicators (NDVI, NDBI, NDWI) and predicted land surface temperature. They are intended to support urban planning analysis and are not a substitute for detailed field surveys or engineering assessment. LST refers to land surface temperature (not air temperature). Recommendations are planning suggestions, not guaranteed intervention outcomes.
+        </p>
       </div>
     </div>
   );

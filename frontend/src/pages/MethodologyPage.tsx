@@ -1,303 +1,192 @@
-import React, { useState } from 'react';
-import { Database, Upload, FileSpreadsheet, Cpu, BrainCircuit, FileCode, Server, ArrowRight, Layers } from 'lucide-react';
-import { api } from '../services/api';
+import React from 'react';
+import { Database, FileCode, Layers, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { GlassCard } from '../components/common/GlassCard';
-import { StatusBadge } from '../components/common/StatusBadge';
 
-interface UploadState {
-  file: File | null;
-  progress: number;
-  status: 'idle' | 'uploading' | 'completed' | 'error';
-  message: string;
-}
+const PIPELINE_STEPS = [
+  { week: 'Week 1', label: 'Satellite Data', desc: 'Google Earth Engine + Landsat 8/9 thermal band acquisition' },
+  { week: 'Week 2', label: 'Feature Engineering', desc: 'LST, NDVI, NDBI, NDWI extraction; lat/lon/year features' },
+  { week: 'Week 3', label: 'EDA', desc: 'Exploratory data analysis, correlation study, distribution analysis' },
+  { week: 'Week 4', label: 'ML Model Comparison', desc: 'Linear Regression, Decision Tree, Random Forest, XGBoost baseline' },
+  { week: 'Week 5', label: 'Model Tuning + SHAP', desc: 'Hyperparameter tuning, XGBoost selected, SHAP feature importance' },
+  { week: 'Week 6', label: 'LST Prediction', desc: 'Applied model to full dataset; heat classification (Low/Moderate/High)' },
+  { week: 'Week 7', label: 'Spatial Heatmaps', desc: 'Folium heatmaps for Mumbai and Pune heat hotspots' },
+  { week: 'Week 8', label: 'Smart Recommendations', desc: 'Rule-based green-city planning suggestions by priority score' },
+];
+
+const TECH_STACK = [
+  { category: 'Data & ML', items: ['Python 3', 'Google Earth Engine', 'Google Colab', 'Pandas', 'NumPy', 'Scikit-learn', 'XGBoost', 'SHAP', 'Folium'] },
+  { category: 'Frontend', items: ['React 19', 'TypeScript', 'Vite', 'Tailwind CSS v4', 'React-Leaflet', 'Recharts', 'Lucide Icons'] },
+  { category: 'Data Pipeline', items: ['Landsat 8/9 Band 10', 'GEE Scale: 30m', 'Study period: 2020–2025', 'Mumbai & Pune regions'] },
+];
+
+const DATASET_FEATURES = [
+  { col: 'LST',       type: 'float', desc: 'Land Surface Temperature (°C) — target variable' },
+  { col: 'NDVI',      type: 'float', desc: 'Normalized Difference Vegetation Index' },
+  { col: 'NDBI',      type: 'float', desc: 'Normalized Difference Built-up Index' },
+  { col: 'NDWI',      type: 'float', desc: 'Normalized Difference Water Index' },
+  { col: 'latitude',  type: 'float', desc: 'Geographic latitude' },
+  { col: 'longitude', type: 'float', desc: 'Geographic longitude' },
+  { col: 'year',      type: 'int',   desc: 'Observation year (2020–2025)' },
+  { col: 'city',      type: 'str',   desc: 'Study region (Mumbai / Pune)' },
+];
 
 export const MethodologyPage: React.FC = () => {
-  const [csvState, setCsvState] = useState<UploadState>({ file: null, progress: 0, status: 'idle', message: '' });
-  const [modelState, setModelState] = useState<UploadState>({ file: null, progress: 0, status: 'idle', message: '' });
-  const [shapState, setShapState] = useState<UploadState>({ file: null, progress: 0, status: 'idle', message: '' });
-
-  const simulateUpload = async (
-    file: File, 
-    fileType: 'dataset' | 'model' | 'shap',
-    setState: React.Dispatch<React.SetStateAction<UploadState>>
-  ) => {
-    setState({ file, progress: 10, status: 'uploading', message: 'Simulating upload...' });
-    for (let p = 25; p <= 100; p += 25) {
-      await new Promise(r => setTimeout(r, 100));
-      setState(prev => ({ ...prev, progress: p }));
-    }
-    const res = await api.uploadFile({ file, fileType });
-    setState({
-      file,
-      progress: 100,
-      status: 'completed',
-      message: res.message || 'File Selected'
-    });
-  };
-
-  const handleFileSelect = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    fileType: 'dataset' | 'model' | 'shap',
-    setState: React.Dispatch<React.SetStateAction<UploadState>>
-  ) => {
-    if (e.target.files && e.target.files[0]) {
-      simulateUpload(e.target.files[0], fileType, setState);
-    }
-  };
-
-  const pipelineSteps = [
-    'Landsat 8/9 Thermal Data',
-    'Cloud Masking & QA',
-    'LST Extraction',
-    'NDVI / NDBI / NDWI Features',
-    'Exploratory Data Analysis',
-    'Machine Learning Training',
-    'Hyperparameter Tuning',
-    'SHAP Feature Importance',
-    'LST Prediction',
-    'Heat Hotspot Mapping',
-    'Green-City Recommendations'
-  ];
-
   return (
     <div className="space-y-6">
-      {/* Top Banner Notice */}
+      {/* Header */}
       <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold text-[#16352E]">
           <Database className="w-4 h-4 text-[#087F5B]" />
-          <span>Data Pipeline, Feature Schema & System Integrity</span>
+          <span>Project Methodology &amp; Pipeline</span>
         </div>
-        <StatusBadge variant="demo" />
+        <div className="text-xs text-[#64756F]">Week 1–8 ML Pipeline · Google Earth Engine + XGBoost</div>
       </GlassCard>
 
-      {/* Project Metadata Card */}
+      {/* Study Metadata */}
       <GlassCard elevated className="space-y-4">
         <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-3">
           <h3 className="text-base font-bold text-[#16352E] flex items-center gap-2">
             <Layers className="w-4 h-4 text-[#087F5B]" />
-            <span>Study Metadata & Technical Parameters</span>
+            <span>Study Overview</span>
           </h3>
-          <span className="text-xs text-[#087F5B] font-mono font-semibold">UrbanHeat AI v1.0</span>
         </div>
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div className="p-3.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] space-y-1">
             <span className="text-[#64756F] text-[10px] uppercase font-bold">Study Regions</span>
-            <div className="text-sm font-bold text-[#16352E]">Mumbai & Pune</div>
-            <p className="text-[11px] text-[#64756F]">Coastal & Inland Deccan Plateau Settings</p>
+            <div className="text-sm font-bold text-[#16352E]">Mumbai &amp; Pune</div>
+            <p className="text-[11px] text-[#64756F]">Coastal &amp; Inland Deccan Plateau urban study areas</p>
           </div>
-
           <div className="p-3.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] space-y-1">
             <span className="text-[#64756F] text-[10px] uppercase font-bold">Observation Window</span>
-            <div className="text-sm font-bold text-[#16352E]">2020 – 2025</div>
-            <p className="text-[11px] text-[#64756F]">Multi-Year Satellite Observations</p>
+            <div className="text-sm font-bold text-[#16352E]">2020–2025</div>
+            <p className="text-[11px] text-[#64756F]">Multi-year Landsat 8/9 satellite observations</p>
           </div>
-
           <div className="p-3.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] space-y-1">
-            <span className="text-[#64756F] text-[10px] uppercase font-bold">ML Model & Features</span>
-            <div className="text-sm font-bold text-[#087F5B]">Tuned XGBoost Regressor</div>
-            <p className="text-[11px] text-[#64756F]">NDVI, NDBI, NDWI, Lat, Long, Year → LST</p>
+            <span className="text-[#64756F] text-[10px] uppercase font-bold">Selected Model</span>
+            <div className="text-sm font-bold text-[#087F5B]">XGBoost Tuned</div>
+            <p className="text-[11px] text-[#64756F]">R² = 0.7218, MAE = 3.076°C, RMSE = 4.057°C</p>
           </div>
         </div>
       </GlassCard>
 
-      {/* End-to-End Pipeline Flowchart */}
+      {/* Pipeline Steps */}
       <GlassCard className="space-y-4">
         <div className="border-b border-[#EEF5F1] pb-3 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#16352E]">End-to-End Project Processing Pipeline</h3>
-          <span className="text-xs text-[#64756F]">System Architecture</span>
+          <h3 className="text-sm font-bold text-[#16352E]">Week-by-Week ML Pipeline</h3>
+          <span className="text-xs text-[#64756F]">8-week development</span>
         </div>
 
+        <div className="space-y-2">
+          {PIPELINE_STEPS.map((step, i) => (
+            <div key={step.week} className="flex items-start gap-3">
+              <div className="flex flex-col items-center">
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  i === PIPELINE_STEPS.length - 1
+                    ? 'bg-[#087F5B] text-white'
+                    : 'bg-[#DDF5EA] text-[#087F5B] border border-[#087F5B]/30'
+                }`}>
+                  {i === PIPELINE_STEPS.length - 1 ? <CheckCircle2 className="w-4 h-4" /> : (i + 1)}
+                </div>
+                {i < PIPELINE_STEPS.length - 1 && (
+                  <div className="w-px h-4 bg-[#DCE8E3] mt-1" />
+                )}
+              </div>
+              <div className="flex-1 pb-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-[#64756F] bg-[#EEF5F1] px-1.5 py-0.5 rounded border border-[#DCE8E3]">{step.week}</span>
+                  <span className="text-xs font-bold text-[#16352E]">{step.label}</span>
+                </div>
+                <p className="text-[11px] text-[#64756F] mt-0.5 leading-relaxed">{step.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+
+      {/* Dataset Schema */}
+      <GlassCard className="space-y-3">
+        <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
+          <h3 className="text-sm font-bold text-[#16352E] flex items-center gap-2">
+            <FileCode className="w-4 h-4 text-[#087F5B]" />
+            <span>Dataset Features &amp; Schema</span>
+          </h3>
+          <span className="text-[10px] font-mono text-[#64756F]">13,635 records</span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-[#16352E]">
+            <thead className="bg-[#EEF5F1] text-[#64756F] font-semibold text-[10px] uppercase border-b border-[#DCE8E3]">
+              <tr>
+                <th className="py-2.5 px-3">Column</th>
+                <th className="py-2.5 px-3">Type</th>
+                <th className="py-2.5 px-3">Description</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#EEF5F1]">
+              {DATASET_FEATURES.map(f => (
+                <tr key={f.col} className="hover:bg-[#EEF5F1]/50">
+                  <td className="py-2 px-3 font-mono font-bold text-[#087F5B]">{f.col}</td>
+                  <td className="py-2 px-3 font-mono text-[#64756F] text-[11px]">{f.type}</td>
+                  <td className="py-2 px-3 text-[#64756F] text-[11px]">{f.desc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </GlassCard>
+
+      {/* Tech Stack */}
+      <GlassCard className="space-y-3">
+        <div className="border-b border-[#EEF5F1] pb-2.5">
+          <h3 className="text-sm font-bold text-[#16352E]">Technology Stack</h3>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {TECH_STACK.map(group => (
+            <div key={group.category} className="space-y-2">
+              <span className="text-[10px] font-bold text-[#64756F] uppercase tracking-wider block">{group.category}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {group.items.map(item => (
+                  <span key={item} className="text-[11px] px-2 py-0.5 rounded-md bg-[#EEF5F1] text-[#16352E] border border-[#DCE8E3] font-medium">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </GlassCard>
+
+      {/* Simplied pipeline flow */}
+      <GlassCard className="space-y-4">
+        <div className="border-b border-[#EEF5F1] pb-3">
+          <h3 className="text-sm font-bold text-[#16352E]">Pipeline Flow</h3>
+        </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          {pipelineSteps.map((step, idx) => (
+          {['Satellite Data', 'Feature Engineering', 'EDA', 'ML Comparison', 'Model Tuning + SHAP', 'LST Prediction', 'Heat Classification', 'Spatial Heatmaps', 'Smart Recommendations'].map((step, i, arr) => (
             <React.Fragment key={step}>
               <span className={`px-3 py-1.5 rounded-xl font-semibold border ${
-                idx === pipelineSteps.length - 1 
-                  ? 'bg-[#087F5B] text-white border-[#087F5B]' 
+                i === arr.length - 1
+                  ? 'bg-[#087F5B] text-white border-[#087F5B]'
                   : 'bg-[#EEF5F1] text-[#16352E] border-[#DCE8E3]'
               }`}>
                 {step}
               </span>
-              {idx < pipelineSteps.length - 1 && (
-                <ArrowRight className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />
-              )}
+              {i < arr.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />}
             </React.Fragment>
           ))}
         </div>
       </GlassCard>
 
-      {/* 3 Upload Sections Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Dropzone 1: Dataset CSV */}
-        <GlassCard elevated className="space-y-4 flex flex-col justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
-              <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4 text-[#087F5B]" />
-                <h3 className="text-xs font-bold text-[#16352E]">1. Thermal Dataset CSV</h3>
-              </div>
-              <span className="text-[10px] font-mono text-[#64756F]">.csv</span>
-            </div>
-            <p className="text-xs text-[#64756F]">Upload spatial observations with LST & spectral indices.</p>
+      {/* Disclaimers */}
+      <div className="space-y-3">
+        <div className="p-4 rounded-2xl bg-[#EEF5F1] border border-[#DCE8E3] text-xs text-[#64756F] flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-[#087F5B] shrink-0 mt-0.5" />
+          <div className="space-y-1.5 leading-relaxed text-[11px]">
+            <p><strong className="text-[#16352E]">LST Definition:</strong> LST (Land Surface Temperature) is the radiative skin temperature of the land surface measured from satellite sensors. It is distinct from air temperature and is strongly influenced by surface cover, albedo, and vegetation.</p>
+            <p><strong className="text-[#16352E]">Study Area:</strong> The study areas represent defined spatial bounding boxes for the Mumbai and Pune metropolitan regions as delineated in Google Earth Engine. They do not represent the entire administrative area of each city.</p>
+            <p><strong className="text-[#16352E]">Recommendation Disclaimer:</strong> The recommendations are rule-based decision-support suggestions derived from satellite indicators and predicted LST. They are intended to support urban planning analysis and are not a substitute for detailed field surveys or engineering assessment.</p>
           </div>
-
-          <div className="border-2 border-dashed border-[#DCE8E3] hover:border-[#087F5B] rounded-xl p-4 text-center transition-colors bg-[#F5F8F6] relative">
-            <input
-              type="file"
-              accept=".csv"
-              onChange={(e) => handleFileSelect(e, 'dataset', setCsvState)}
-              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-            />
-            <Upload className="w-6 h-6 text-[#087F5B] mx-auto mb-1 opacity-80" />
-            <span className="text-xs font-semibold text-[#16352E] block">Select CSV File</span>
-          </div>
-
-          {csvState.file && (
-            <div className="p-2.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] text-xs space-y-1">
-              <div className="flex justify-between font-mono text-[#16352E]">
-                <span className="truncate max-w-[130px]">{csvState.file.name}</span>
-                <span>{(csvState.file.size / 1024).toFixed(1)} KB</span>
-              </div>
-              <div className="h-1.5 w-full bg-[#DCE8E3] rounded-full overflow-hidden">
-                <div className="h-full bg-[#087F5B] transition-all" style={{ width: `${csvState.progress}%` }} />
-              </div>
-            </div>
-          )}
-        </GlassCard>
-
-        {/* Dropzone 2: Trained Model File */}
-        <GlassCard elevated className="space-y-4 flex flex-col justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
-              <div className="flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-[#0F9F92]" />
-                <h3 className="text-xs font-bold text-[#16352E]">2. Trained ML Model</h3>
-              </div>
-              <span className="text-[10px] font-mono text-[#64756F]">.joblib / .pkl</span>
-            </div>
-            <p className="text-xs text-[#64756F]">Upload serialized scikit-learn or XGBoost model binary.</p>
-          </div>
-
-          <div className="border-2 border-dashed border-[#DCE8E3] hover:border-[#0F9F92] rounded-xl p-4 text-center transition-colors bg-[#F5F8F6] relative">
-            <input
-              type="file"
-              accept=".joblib,.pkl"
-              onChange={(e) => handleFileSelect(e, 'model', setModelState)}
-              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-            />
-            <Upload className="w-6 h-6 text-[#0F9F92] mx-auto mb-1 opacity-80" />
-            <span className="text-xs font-semibold text-[#16352E] block">Select Model File</span>
-          </div>
-
-          {modelState.file && (
-            <div className="p-2.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] text-xs space-y-1">
-              <div className="flex justify-between font-mono text-[#16352E]">
-                <span className="truncate max-w-[130px]">{modelState.file.name}</span>
-                <span>{(modelState.file.size / 1024).toFixed(1)} KB</span>
-              </div>
-              <div className="h-1.5 w-full bg-[#DCE8E3] rounded-full overflow-hidden">
-                <div className="h-full bg-[#0F9F92] transition-all" style={{ width: `${modelState.progress}%` }} />
-              </div>
-            </div>
-          )}
-        </GlassCard>
-
-        {/* Dropzone 3: SHAP File */}
-        <GlassCard elevated className="space-y-4 flex flex-col justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
-              <div className="flex items-center gap-2">
-                <BrainCircuit className="w-4 h-4 text-[#38BDF8]" />
-                <h3 className="text-xs font-bold text-[#16352E]">3. SHAP Values Payload</h3>
-              </div>
-              <span className="text-[10px] font-mono text-[#64756F]">.json / .pkl</span>
-            </div>
-            <p className="text-xs text-[#64756F]">Upload SHAP feature importance arrays.</p>
-          </div>
-
-          <div className="border-2 border-dashed border-[#DCE8E3] hover:border-[#38BDF8] rounded-xl p-4 text-center transition-colors bg-[#F5F8F6] relative">
-            <input
-              type="file"
-              accept=".json,.pkl"
-              onChange={(e) => handleFileSelect(e, 'shap', setShapState)}
-              className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10"
-            />
-            <Upload className="w-6 h-6 text-[#38BDF8] mx-auto mb-1 opacity-80" />
-            <span className="text-xs font-semibold text-[#16352E] block">Select SHAP File</span>
-          </div>
-
-          {shapState.file && (
-            <div className="p-2.5 rounded-xl bg-[#EEF5F1] border border-[#DCE8E3] text-xs space-y-1">
-              <div className="flex justify-between font-mono text-[#16352E]">
-                <span className="truncate max-w-[130px]">{shapState.file.name}</span>
-                <span>{(shapState.file.size / 1024).toFixed(1)} KB</span>
-              </div>
-              <div className="h-1.5 w-full bg-[#DCE8E3] rounded-full overflow-hidden">
-                <div className="h-full bg-[#38BDF8] transition-all" style={{ width: `${shapState.progress}%` }} />
-              </div>
-            </div>
-          )}
-        </GlassCard>
-      </div>
-
-      {/* Dataset Schema & System Health */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GlassCard className="space-y-3">
-          <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
-            <h3 className="text-sm font-bold text-[#16352E] flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-[#087F5B]" />
-              <span>Dataset Schema Specification</span>
-            </h3>
-            <span className="text-[10px] font-mono text-[#64756F]">Column Contract</span>
-          </div>
-
-          <div className="space-y-2 text-xs">
-            <div>
-              <span className="font-semibold text-[#087F5B] block mb-1">Required Feature Columns:</span>
-              <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                {['NDVI', 'NDBI', 'NDWI', 'latitude', 'longitude', 'year'].map(col => (
-                  <span key={col} className="px-2 py-0.5 rounded bg-[#DDF5EA] text-[#087F5B] border border-[#087F5B]/20">
-                    {col}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <span className="font-semibold text-[#0F9F92] block mb-1">Expected Output Column:</span>
-              <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-[#EEF5F1] text-[#0F9F92] border border-[#DCE8E3]">
-                  LST (°C)
-                </span>
-              </div>
-            </div>
-          </div>
-        </GlassCard>
-
-        <GlassCard className="space-y-3">
-          <div className="flex items-center justify-between border-b border-[#EEF5F1] pb-2.5">
-            <h3 className="text-sm font-bold text-[#16352E] flex items-center gap-2">
-              <Server className="w-4 h-4 text-[#087F5B]" />
-              <span>System Integrity & Connection Status</span>
-            </h3>
-            <StatusBadge variant="demo" />
-          </div>
-
-          <div className="space-y-2 text-xs">
-            <div className="flex justify-between items-center p-2 rounded bg-[#EEF5F1]">
-              <span className="text-[#64756F]">Dataset Status:</span>
-              <span className="font-semibold text-[#087F5B]">Loaded (Demo Mode)</span>
-            </div>
-            <div className="flex justify-between items-center p-2 rounded bg-[#EEF5F1]">
-              <span className="text-[#64756F]">ML Model Engine:</span>
-              <span className="font-semibold text-[#D97706]">Pending FastAPI Integration</span>
-            </div>
-            <div className="flex justify-between items-center p-2 rounded bg-[#EEF5F1]">
-              <span className="text-[#64756F]">SHAP Attribution Engine:</span>
-              <span className="font-semibold text-[#0F9F92]">Integration Pending</span>
-            </div>
-          </div>
-        </GlassCard>
+        </div>
       </div>
     </div>
   );

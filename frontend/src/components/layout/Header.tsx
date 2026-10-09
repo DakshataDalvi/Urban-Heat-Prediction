@@ -71,14 +71,11 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Region Indicator & Single System Status Badge */}
         <div className="flex items-center gap-3 shrink-0 self-end md:self-auto">
           <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-[#EEF5F1] border border-[#DCE8E3] text-xs text-[#16352E]">
             <Globe className="w-3.5 h-3.5 text-[#087F5B]" />
             <span>Region: <strong className="font-semibold text-[#14532D]">Mumbai & Pune</strong></span>
           </div>
-
-          <StatusBadge variant="demo" />
         </div>
       </div>
     </header>

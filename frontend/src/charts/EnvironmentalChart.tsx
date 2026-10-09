@@ -7,11 +7,13 @@ interface EnvironmentalChartProps {
 }
 
 export const EnvironmentalChart: React.FC<EnvironmentalChartProps> = ({ points }) => {
-  const samplePoints = points.slice(0, 6).map(p => ({
-    name: p.zoneName.length > 15 ? p.zoneName.substring(0, 15) + '...' : p.zoneName,
-    NDVI: p.ndvi,
-    NDBI: p.ndbi,
-    NDWI: p.ndwi,
+  // Sort points by predicted LST descending and take top 10 for analysis
+  const sortedPoints = [...points].sort((a, b) => b.predictedLst - a.predictedLst);
+  const samplePoints = sortedPoints.slice(0, 10).map(p => ({
+    name: `LST ${p.predictedLst}°C`,
+    NDVI: Number(p.ndvi.toFixed(2)),
+    NDBI: Number(p.ndbi.toFixed(2)),
+    NDWI: Number(p.ndwi.toFixed(2)),
   }));
 
   return (

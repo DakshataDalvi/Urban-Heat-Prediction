@@ -16,10 +16,12 @@ export const TemperatureDistChart: React.FC<TemperatureDistChartProps> = ({ poin
   ];
 
   points.forEach(p => {
-    if (p.lst < 34) bins[0].count++;
-    else if (p.lst < 36) bins[1].count++;
-    else if (p.lst < 38) bins[2].count++;
-    else if (p.lst < 40) bins[3].count++;
+    // using predictedLst as it is the ML output focus
+    const val = p.predictedLst;
+    if (val < 34) bins[0].count++;
+    else if (val < 36) bins[1].count++;
+    else if (val < 38) bins[2].count++;
+    else if (val < 40) bins[3].count++;
     else bins[4].count++;
   });
 
