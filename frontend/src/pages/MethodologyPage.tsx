@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database, FileCode, Layers, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { Database, FileCode, Layers, ArrowRight, CheckCircle2, Info, Radio } from 'lucide-react';
 import { GlassCard } from '../components/common/GlassCard';
 
 const PIPELINE_STEPS = [
@@ -174,6 +174,59 @@ export const MethodologyPage: React.FC = () => {
               {i < arr.length - 1 && <ArrowRight className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />}
             </React.Fragment>
           ))}
+        </div>
+      </GlassCard>
+
+      {/* Live Weather & Satellite Inference Architecture */}
+      <GlassCard className="space-y-4">
+        <div className="border-b border-[#EEF5F1] pb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-[#087F5B]" />
+            <h3 className="text-sm font-bold text-[#16352E]">Live Weather Feed &amp; Satellite Pipeline Architecture</h3>
+          </div>
+          <span className="text-[10px] font-mono text-[#087F5B] bg-[#DDF5EA] px-2 py-0.5 rounded-full font-bold">
+            Vercel-Ready · Serverless
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          {/* Live Meteorological Observations */}
+          <div className="p-3.5 rounded-xl bg-[#EEF5F1]/70 border border-[#DCE8E3] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#087F5B] text-xs">Live Weather Feed (Open-Meteo)</span>
+              <span className="text-[10px] font-mono text-[#64756F]">Active · Real-Time</span>
+            </div>
+            <p className="text-[11px] text-[#64756F] leading-relaxed">
+              Fetches real-time 2-meter ambient air temperature, relative humidity, wind speed, and WMO weather codes for Mumbai and Pune via the Open-Meteo REST API. Refreshed on a 5-minute automated schedule with manual on-demand triggers.
+            </p>
+            <div className="text-[10px] font-semibold text-[#16352E] pt-1 border-t border-[#DCE8E3]/60">
+              ⚠️ <strong>Distinction:</strong> Measures ambient atmospheric air temperature. It is distinct from radiometric surface temperature (LST).
+            </div>
+          </div>
+
+          {/* Satellite LST Predictions */}
+          <div className="p-3.5 rounded-xl bg-[#EEF5F1]/70 border border-[#DCE8E3] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-[#16352E] text-xs">Precomputed Satellite Inference (Landsat + XGBoost)</span>
+              <span className="text-[10px] font-mono text-[#087F5B]">Tuned Model</span>
+            </div>
+            <p className="text-[11px] text-[#64756F] leading-relaxed">
+              LST predictions are derived from multi-year Landsat 8/9 Level-2 Collection 2 TIRS observations (2020–2025) and processed through a tuned XGBoost regression model (R² = 0.722, MAE = 3.08°C).
+            </p>
+            <div className="text-[10px] font-semibold text-[#16352E] pt-1 border-t border-[#DCE8E3]/60">
+              🛰️ <strong>Data Integrity:</strong> Precomputed 30m grid predictions are served statically for fast, reproducible, zero-overhead deployment on Vercel.
+            </div>
+          </div>
+        </div>
+
+        {/* Live Satellite Inference Requirements */}
+        <div className="p-3.5 rounded-xl bg-white border border-[#DCE8E3] space-y-1.5 text-xs text-[#64756F]">
+          <strong className="text-[#16352E] block">Requirements for Continuous Real-Time Satellite Ingestion:</strong>
+          <ul className="list-disc list-inside space-y-1 text-[11px] leading-relaxed">
+            <li><strong>Google Earth Engine Service Account:</strong> Server-side private key authentication (<code className="font-mono text-[#087F5B]">ee.Initialize()</code>) to access GEE assets non-interactively in cloud workers.</li>
+            <li><strong>Orbital Pass Latency:</strong> Landsat 8 and 9 operate on an 8-to-16-day orbital revisit schedule. True satellite LST updates occur periodically upon new scene acquisition and cloud-mask clearance, not on a minute-by-minute basis.</li>
+            <li><strong>Asynchronous Processing Queue:</strong> Serverless workers (e.g., Cloud Functions or Cloud Run) are necessary to run thermal band calibration and radiometric index computation before ingestion.</li>
+          </ul>
         </div>
       </GlassCard>
 

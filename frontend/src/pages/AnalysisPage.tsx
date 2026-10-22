@@ -59,9 +59,14 @@ export const AnalysisPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <GlassCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#16352E]">
-          <BarChart3 className="w-4 h-4 text-[#087F5B]" />
-          <span>Data Exploration &amp; Spectral Analysis</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#16352E]">
+            <BarChart3 className="w-4 h-4 text-[#087F5B]" />
+            <span>Data Exploration &amp; Spectral Analysis</span>
+          </div>
+          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#EEF5F1] text-[#64756F] border border-[#DCE8E3]">
+            Precomputed Landsat 8/9 Indices (NDVI, NDBI, NDWI)
+          </span>
         </div>
         <span className="text-xs text-[#64756F]">
           {points.length.toLocaleString()} data points · Filter: <strong className="text-[#14532D]">{filters.city}</strong>

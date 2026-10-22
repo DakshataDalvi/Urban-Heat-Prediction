@@ -63,9 +63,9 @@ export const GlobalFilterBar: React.FC = () => {
               className="pl-8 pr-7 py-1 bg-[#EEF5F1] hover:bg-white border border-[#DCE8E3] rounded-lg text-xs font-medium text-[#16352E] focus:outline-none focus:border-[#087F5B] transition-colors appearance-none cursor-pointer shadow-xs"
             >
               <option value="All Severities">All Heat Levels</option>
-              <option value="High">High (&gt;38°C)</option>
-              <option value="Moderate">Moderate (35–38°C)</option>
-              <option value="Low">Low (&lt;35°C)</option>
+              <option value="High">High (&gt;41.1°C)</option>
+              <option value="Moderate">Moderate (35.8–41.1°C)</option>
+              <option value="Low">Low (≤35.8°C)</option>
             </select>
           </div>
 

@@ -9,7 +9,8 @@ import {
   Database, 
   Leaf, 
   ChevronRight,
-  X
+  X,
+  Sparkles
 } from 'lucide-react';
 
 export type PageId = 
@@ -17,6 +18,7 @@ export type PageId =
   | 'heatmap'
   | 'analysis'
   | 'ai-insights'
+  | 'recommendations'
   | 'planning'
   | 'comparison'
   | 'methodology';
@@ -33,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'heatmap', label: 'Heat Map', icon: Map },
   { id: 'analysis', label: 'Analysis', icon: BarChart3 },
   { id: 'ai-insights', label: 'AI Insights', icon: BrainCircuit },
+  { id: 'recommendations', label: 'Recommendations', icon: Sparkles },
   { id: 'planning', label: 'Planning', icon: Trees },
   
   { id: 'comparison', label: 'Compare Cities', icon: GitCompare, isSecondary: true },

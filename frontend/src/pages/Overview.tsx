@@ -16,6 +16,7 @@ import { InterCityChart } from '../charts/InterCityChart';
 import { ThermalMap } from '../maps/ThermalMap';
 import { PointInspector } from '../maps/PointInspector';
 import { SkeletonCard, SkeletonChart } from '../components/common/SkeletonLoader';
+import { LiveWeatherCard } from '../components/common/LiveWeatherCard';
 
 interface OverviewProps {
   onNavigateToPage?: (page: any) => void;
@@ -102,10 +103,15 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigateToPage }) => {
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-[#64756F] bg-[#EEF5F1] border border-[#DCE8E3] rounded-lg px-2.5 py-1">
             <Info className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />
-            <span>Predictions based on satellite-derived environmental features and XGBoost ML model</span>
+            <span>Precomputed predictions from Landsat 8/9 Level-2 &amp; XGBoost model (2020–2025)</span>
           </div>
         </div>
       </div>
+
+      {/* Real-Time Meteorological Weather Feed */}
+      <LiveWeatherCard 
+        initialCity={filters.city === 'Pune' ? 'Pune' : 'Mumbai'} 
+      />
 
       {/* Error */}
       {error && (
@@ -196,10 +202,12 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigateToPage }) => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 h-[420px]">
-          <div className="lg:col-span-2 h-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-7 xl:col-span-8 h-[420px] sm:h-[460px] lg:h-[520px] w-full relative">
             {loading ? (
-              <div className="h-full bg-[#EEF5F1] rounded-2xl animate-pulse" />
+              <div className="h-full bg-[#EEF5F1] rounded-2xl animate-pulse flex items-center justify-center text-xs text-[#64756F]">
+                Loading spatial heat map...
+              </div>
             ) : (
               <ThermalMap
                 points={points}
@@ -210,7 +218,7 @@ export const Overview: React.FC<OverviewProps> = ({ onNavigateToPage }) => {
               />
             )}
           </div>
-          <div className="lg:col-span-1 h-full">
+          <div className="lg:col-span-5 xl:col-span-4 h-[460px] lg:h-[520px] min-h-0 flex flex-col">
             <PointInspector
               point={selectedPoint}
               onClearSelection={() => setSelectedPoint(null)}

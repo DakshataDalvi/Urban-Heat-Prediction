@@ -11,13 +11,6 @@ interface PointInspectorProps {
   onViewExplanation?: (point?: ThermalPoint) => void;
 }
 
-const PRIORITY_COLORS: Record<string, string> = {
-  'Very High': 'text-red-700 bg-red-50 border-red-200',
-  'High':      'text-orange-700 bg-orange-50 border-orange-200',
-  'Medium':    'text-amber-700 bg-amber-50 border-amber-200',
-  'Low':       'text-green-700 bg-green-50 border-green-200',
-};
-
 export const PointInspector: React.FC<PointInspectorProps> = ({
   point,
   onClearSelection,
@@ -25,7 +18,7 @@ export const PointInspector: React.FC<PointInspectorProps> = ({
 }) => {
   if (!point) {
     return (
-      <GlassCard className="h-full flex flex-col justify-center">
+      <GlassCard className="h-full max-h-full min-h-0 flex flex-col justify-center">
         <EmptyState
           icon={<Crosshair className="w-7 h-7 text-[#087F5B]" />}
           title="Location Inspector"
@@ -37,9 +30,9 @@ export const PointInspector: React.FC<PointInspectorProps> = ({
   }
 
   return (
-    <GlassCard elevated className="h-full flex flex-col space-y-4 overflow-y-auto">
+    <GlassCard elevated className="h-full max-h-full min-h-0 flex flex-col overflow-hidden p-4 sm:p-5">
       {/* Header */}
-      <div className="flex items-start justify-between border-b border-[#EEF5F1] pb-3">
+      <div className="flex items-start justify-between border-b border-[#EEF5F1] pb-3 shrink-0">
         <div>
           <div className="flex items-center gap-2">
             <span className="p-1.5 rounded-lg bg-[#DDF5EA] text-[#087F5B]">
@@ -55,14 +48,16 @@ export const PointInspector: React.FC<PointInspectorProps> = ({
         {onClearSelection && (
           <button
             onClick={onClearSelection}
-            className="text-[11px] px-2 py-0.5 rounded-lg bg-[#EEF5F1] hover:bg-[#DDF5EA] text-[#64756F] hover:text-[#16352E] border border-[#DCE8E3] transition-colors"
+            className="text-[11px] px-2 py-0.5 rounded-lg bg-[#EEF5F1] hover:bg-[#DDF5EA] text-[#64756F] hover:text-[#16352E] border border-[#DCE8E3] transition-colors cursor-pointer"
           >
             Clear
           </button>
         )}
       </div>
 
-      {/* Primary KPI Row */}
+      {/* Scrollable Content Body */}
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1.5 pt-1">
+        {/* Primary KPI Row */}
       <div className="grid grid-cols-2 gap-3">
         <div className="p-3 rounded-xl bg-[#EEF5F1]/70 border border-[#DCE8E3]">
           <span className="text-[10px] font-semibold text-[#64756F] uppercase">Predicted LST</span>
@@ -317,16 +312,19 @@ export const PointInspector: React.FC<PointInspectorProps> = ({
           </div>
         )}
       </div>
+      </div>
 
-      {/* Action Button */}
+      {/* Action Button pinned at bottom */}
       {onViewExplanation && (
-        <button
-          onClick={() => onViewExplanation(point)}
-          className="w-full py-2.5 px-3 rounded-xl bg-[#087F5B] hover:bg-[#066649] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors mt-2"
-        >
-          <span>View AI Insights</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="pt-2 border-t border-[#EEF5F1] shrink-0 mt-auto">
+          <button
+            onClick={() => onViewExplanation(point)}
+            className="w-full py-2 px-3 rounded-xl bg-[#087F5B] hover:bg-[#066649] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+          >
+            <span>View AI Insights</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
     </GlassCard>
   );

@@ -68,9 +68,14 @@ export const HeatMapPage: React.FC<HeatMapPageProps> = ({ onNavigateToPage }) =>
     <div className="space-y-4 flex flex-col">
       {/* Toolbar */}
       <GlassCard className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#16352E]">
-          <MapPin className="w-4 h-4 text-[#087F5B]" />
-          <span>Interactive Heat Map — {points.length.toLocaleString()} locations</span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#16352E]">
+            <MapPin className="w-4 h-4 text-[#087F5B]" />
+            <span>Interactive Heat Map — {points.length.toLocaleString()} locations</span>
+          </div>
+          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#EEF5F1] text-[#64756F] border border-[#DCE8E3]">
+            Precomputed Satellite Observations (Landsat 8/9, 2020–2025)
+          </span>
         </div>
 
         <div className="flex items-center gap-4 flex-wrap text-xs">

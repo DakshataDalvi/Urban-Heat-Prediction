@@ -58,7 +58,88 @@ let _spatialSummary: SpatialSummaryRow[] | null = null;
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
+export const HEAT_THRESHOLDS = {
+  lowMax: 35.81,      // 33rd percentile across the 2,727 predictions (≤ 35.81°C)
+  moderateMax: 41.13, // 66th percentile across the 2,727 predictions (35.81°C – 41.13°C)
+} as const;
+
+/**
+ * Classifies Land Surface Temperature into Low, Moderate, or High using the
+ * documented 33rd and 66th percentile quantile thresholds of the prediction distribution.
+ * - Low: ≤ 35.81°C
+ * - Moderate: 35.81°C < LST ≤ 41.13°C
+ * - High: > 41.13°C
+ */
+export function classifyHeatLevel(predictedLst: number): 'Low' | 'Moderate' | 'High' {
+  if (predictedLst <= HEAT_THRESHOLDS.lowMax) return 'Low';
+  if (predictedLst <= HEAT_THRESHOLDS.moderateMax) return 'Moderate';
+  return 'High';
+}
+
+/**
+ * Calculates a continuous, transparent planning priority score (0-100) based on
+ * the project's documented multi-factor formula:
+ * - 50% Heat Severity (aligned with empirical LST quantiles)
+ * - 20% Vegetation Deficit (inverse NDVI)
+ * - 20% Built-Up Intensity (NDBI)
+ * - 10% Moisture Deficit (inverse NDWI)
+ * 
+ * Maps continuously into defensible priority categories:
+ * - Very High: Score ≥ 75
+ * - High: 60 ≤ Score < 75
+ * - Medium: 40 ≤ Score < 60
+ * - Low: Score < 40
+ */
+export function calculateTransparentPriorityScore(point: {
+  predicted_lst: number;
+  ndvi: number;
+  ndbi: number;
+  ndwi: number;
+  heat_level?: 'High' | 'Moderate' | 'Low';
+}): { score: number; priority: 'Very High' | 'High' | 'Medium' | 'Low'; heat_level: 'High' | 'Moderate' | 'Low' } {
+  const heat_level = point.heat_level || classifyHeatLevel(point.predicted_lst);
+
+  // 1. Heat Component (50% max contribution)
+  let heatComponent = 20;
+  if (heat_level === 'High') {
+    heatComponent = 70 + 30 * Math.max(0, Math.min(1, (point.predicted_lst - 41.13) / (52.0 - 41.13)));
+  } else if (heat_level === 'Moderate') {
+    heatComponent = 40 + 30 * Math.max(0, Math.min(1, (point.predicted_lst - 35.81) / (41.13 - 35.81)));
+  } else {
+    heatComponent = 10 + 30 * Math.max(0, Math.min(1, (point.predicted_lst - 23.62) / (35.81 - 23.62)));
+  }
+
+  // 2. Vegetation Deficit Component (20% max contribution)
+  const vegDeficit = Math.max(0, Math.min(1, (0.45 - point.ndvi) / 0.45)) * 100;
+
+  // 3. Built-Up Intensity Component (20% max contribution)
+  const builtupIntensity = Math.max(0, Math.min(1, (point.ndbi - (-0.05)) / 0.40)) * 100;
+
+  // 4. Moisture Deficit Component (10% max contribution)
+  const moistureDeficit = Math.max(0, Math.min(1, (0 - point.ndwi) / 0.45)) * 100;
+
+  const rawScore = 0.50 * heatComponent + 0.20 * vegDeficit + 0.20 * builtupIntensity + 0.10 * moistureDeficit;
+  const score = Math.round(rawScore * 10) / 10;
+
+  let priority: 'Very High' | 'High' | 'Medium' | 'Low' = 'Low';
+  if (score >= 75) priority = 'Very High';
+  else if (score >= 60) priority = 'High';
+  else if (score >= 40) priority = 'Medium';
+  else priority = 'Low';
+
+  return { score, priority, heat_level };
+}
+
 function toThermalPoint(r: RawPrediction, idx: number): ThermalPoint {
+  const heatSeverity = classifyHeatLevel(r.predicted_lst);
+  const { score, priority } = calculateTransparentPriorityScore({
+    predicted_lst: r.predicted_lst,
+    ndvi: r.ndvi,
+    ndbi: r.ndbi,
+    ndwi: r.ndwi,
+    heat_level: heatSeverity,
+  });
+
   return {
     id: `pt-${idx}`,
     city: r.city as 'Pune' | 'Mumbai',
@@ -66,15 +147,24 @@ function toThermalPoint(r: RawPrediction, idx: number): ThermalPoint {
     lng: r.lng,
     lst: r.lst,
     predictedLst: r.predicted_lst,
-    heatSeverity: r.heat_level as 'Low' | 'Moderate' | 'High',
+    heatSeverity,
     ndvi: r.ndvi,
     ndbi: r.ndbi,
     ndwi: r.ndwi,
     year: r.year,
+    priority,
+    priorityScore: score,
   };
 }
 
 function toRecommendationPoint(r: RawRecommendation): RecommendationPoint {
+  const { score, priority, heat_level } = calculateTransparentPriorityScore({
+    predicted_lst: r.predicted_lst,
+    ndvi: r.ndvi,
+    ndbi: r.ndbi,
+    ndwi: r.ndwi,
+  });
+
   return {
     city: r.city as 'Pune' | 'Mumbai',
     lat: r.lat,
@@ -84,9 +174,9 @@ function toRecommendationPoint(r: RawRecommendation): RecommendationPoint {
     ndvi: r.ndvi,
     ndbi: r.ndbi,
     ndwi: r.ndwi,
-    heat_level: r.heat_level as 'Low' | 'Moderate' | 'High',
-    priority_score: r.priority_score,
-    priority: r.priority as 'Very High' | 'High' | 'Medium' | 'Low',
+    heat_level,
+    priority_score: score,
+    priority,
     recommendation: r.recommendation,
   };
 }
@@ -227,8 +317,122 @@ export function computeCityStats(points: ThermalPoint[], recPoints: Recommendati
   });
 }
 
-export function getTopPriorityAreas(recPoints: RecommendationPoint[], n = 10): RecommendationPoint[] {
-  return [...recPoints]
-    .sort((a, b) => b.priority_score - a.priority_score)
+export interface RecommendationMatrix {
+  total: number;
+  byHeat: {
+    High: number;
+    Moderate: number;
+    Low: number;
+  };
+  heatPercentages: {
+    High: number;
+    Moderate: number;
+    Low: number;
+  };
+  byPriority: {
+    'Very High': number;
+    High: number;
+    Medium: number;
+    Low: number;
+  };
+  priorityPercentages: {
+    'Very High': number;
+    High: number;
+    Medium: number;
+    Low: number;
+  };
+  breakdown: Array<{
+    heat_level: 'High' | 'Moderate' | 'Low';
+    priority: 'Very High' | 'High' | 'Medium' | 'Low';
+    count: number;
+    avgLst: number;
+    avgNdvi: number;
+    avgScore: number;
+  }>;
+}
+
+export function computeRecommendationMatrix(recs: RecommendationPoint[]): RecommendationMatrix {
+  const byHeat = { High: 0, Moderate: 0, Low: 0 };
+  const byPriority = { 'Very High': 0, High: 0, Medium: 0, Low: 0 };
+  
+  const groups = new Map<string, { count: number; lstSum: number; ndviSum: number; scoreSum: number }>();
+
+  recs.forEach(r => {
+    byHeat[r.heat_level] = (byHeat[r.heat_level] || 0) + 1;
+    byPriority[r.priority] = (byPriority[r.priority] || 0) + 1;
+
+    const key = `${r.heat_level}__${r.priority}`;
+    const g = groups.get(key) || { count: 0, lstSum: 0, ndviSum: 0, scoreSum: 0 };
+    g.count += 1;
+    g.lstSum += r.predicted_lst;
+    g.ndviSum += r.ndvi;
+    g.scoreSum += r.priority_score;
+    groups.set(key, g);
+  });
+
+  const total = recs.length || 1;
+  const heatPercentages = {
+    High: parseFloat(((byHeat.High / total) * 100).toFixed(1)),
+    Moderate: parseFloat(((byHeat.Moderate / total) * 100).toFixed(1)),
+    Low: parseFloat(((byHeat.Low / total) * 100).toFixed(1)),
+  };
+
+  const priorityPercentages = {
+    'Very High': parseFloat(((byPriority['Very High'] / total) * 100).toFixed(1)),
+    High: parseFloat(((byPriority.High / total) * 100).toFixed(1)),
+    Medium: parseFloat(((byPriority.Medium / total) * 100).toFixed(1)),
+    Low: parseFloat(((byPriority.Low / total) * 100).toFixed(1)),
+  };
+
+  const breakdown: RecommendationMatrix['breakdown'] = [];
+  const heatLevels: Array<'High' | 'Moderate' | 'Low'> = ['High', 'Moderate', 'Low'];
+  const priorities: Array<'Very High' | 'High' | 'Medium' | 'Low'> = ['Very High', 'High', 'Medium', 'Low'];
+
+  heatLevels.forEach(h => {
+    priorities.forEach(p => {
+      const g = groups.get(`${h}__${p}`);
+      if (g && g.count > 0) {
+        breakdown.push({
+          heat_level: h,
+          priority: p,
+          count: g.count,
+          avgLst: Math.round((g.lstSum / g.count) * 10) / 10,
+          avgNdvi: Math.round((g.ndviSum / g.count) * 1000) / 1000,
+          avgScore: Math.round((g.scoreSum / g.count) * 10) / 10,
+        });
+      }
+    });
+  });
+
+  return {
+    total: recs.length,
+    byHeat,
+    heatPercentages,
+    byPriority,
+    priorityPercentages,
+    breakdown,
+  };
+}
+
+export function getTopPriorityAreas(
+  recPoints: RecommendationPoint[],
+  n = 10,
+  options?: { heatLevel?: string; city?: string }
+): RecommendationPoint[] {
+  let list = [...recPoints];
+  if (options?.city && options.city !== 'All Regions') {
+    list = list.filter(r => r.city === options.city);
+  }
+  if (options?.heatLevel && options.heatLevel !== 'All Severities' && options.heatLevel !== 'All') {
+    list = list.filter(r => r.heat_level === options.heatLevel);
+  }
+  return list
+    .sort((a, b) => {
+      if (b.priority_score !== a.priority_score) {
+        return b.priority_score - a.priority_score;
+      }
+      return b.predicted_lst - a.predicted_lst;
+    })
     .slice(0, n);
 }
+

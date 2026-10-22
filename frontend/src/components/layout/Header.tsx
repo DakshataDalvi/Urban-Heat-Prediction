@@ -1,6 +1,5 @@
 import React from 'react';
 import { Menu, Globe } from 'lucide-react';
-import { StatusBadge } from '../common/StatusBadge';
 import type { PageId } from './Sidebar';
 
 interface HeaderProps {
@@ -25,8 +24,12 @@ const PAGE_TITLES: Record<PageId, { title: string; subtitle: string }> = {
     title: 'AI Model Insights & SHAP',
     subtitle: 'Machine learning model performance and feature contribution explanations'
   },
+  recommendations: {
+    title: 'Green City Recommendations',
+    subtitle: 'Actionable microclimate interventions, site conditions, and environmental benefits'
+  },
   planning: {
-    title: 'Planning & Recommendations',
+    title: 'Planning & Action Prioritization',
     subtitle: 'Green urban planning priority actions and microclimate scenario simulation'
   },
   comparison: {

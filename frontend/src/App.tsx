@@ -6,9 +6,12 @@ import { Overview } from './pages/Overview';
 import { HeatMapPage } from './pages/HeatMapPage';
 import { AnalysisPage } from './pages/AnalysisPage';
 import { AIInsightsPage } from './pages/AIInsightsPage';
+import { RecommendationsPage } from './pages/RecommendationsPage';
 import { PlanningPage } from './pages/PlanningPage';
 import { CompareCitiesPage } from './pages/CompareCitiesPage';
 import { MethodologyPage } from './pages/MethodologyPage';
+
+import { WeatherProvider } from './context/WeatherContext';
 
 export const App: React.FC = () => {
   const [activePage, setActivePage] = useState<PageId>('overview');
@@ -23,6 +26,8 @@ export const App: React.FC = () => {
         return <AnalysisPage />;
       case 'ai-insights':
         return <AIInsightsPage />;
+      case 'recommendations':
+        return <RecommendationsPage />;
       case 'planning':
         return <PlanningPage />;
       case 'comparison':
@@ -36,9 +41,11 @@ export const App: React.FC = () => {
 
   return (
     <FilterProvider>
-      <AppLayout activePage={activePage} onSelectPage={setActivePage}>
-        {renderActivePage()}
-      </AppLayout>
+      <WeatherProvider>
+        <AppLayout activePage={activePage} onSelectPage={setActivePage}>
+          {renderActivePage()}
+        </AppLayout>
+      </WeatherProvider>
     </FilterProvider>
   );
 };

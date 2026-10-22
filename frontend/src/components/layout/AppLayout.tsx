@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import type { PageId } from './Sidebar';
 import { Header } from './Header';
 import { GlobalFilterBar } from './GlobalFilterBar';
+import { LiveWeatherHeaderBar } from './LiveWeatherHeaderBar';
 import { Leaf } from 'lucide-react';
 
 interface AppLayoutProps {
@@ -39,6 +40,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
         {/* Global Filter Bar */}
         <GlobalFilterBar />
+
+        {/* Global Live Weather Atmospheric Bar */}
+        <LiveWeatherHeaderBar />
 
         {/* Dynamic Page Container */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 overflow-x-hidden">

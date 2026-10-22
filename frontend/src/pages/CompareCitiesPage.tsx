@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GitCompare, Info } from 'lucide-react';
+import { GitCompare, Info, Radio, RefreshCw, Thermometer, Droplets, Wind, ShieldCheck } from 'lucide-react';
 import type { CityStats, RecommendationSummaryRow } from '../types/data';
 import {
   loadPredictions,
@@ -7,6 +7,7 @@ import {
   loadRecommendationSummary,
   computeCityStats,
 } from '../services/csvDataService';
+import { useLiveWeather } from '../context/WeatherContext';
 import { GlassCard } from '../components/common/GlassCard';
 import { InterCityChart } from '../charts/InterCityChart';
 import { SkeletonChart } from '../components/common/SkeletonLoader';
@@ -15,6 +16,15 @@ export const CompareCitiesPage: React.FC = () => {
   const [cityStats, setCityStats] = useState<CityStats[]>([]);
   const [recSummary, setRecSummary] = useState<RecommendationSummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Live Weather from shared context
+  const {
+    mumbaiWeather,
+    puneWeather,
+    loading: weatherLoading,
+    refreshing: weatherRefreshing,
+    refreshWeather,
+  } = useLiveWeather();
 
   useEffect(() => {
     const load = async () => {
@@ -51,6 +61,119 @@ export const CompareCitiesPage: React.FC = () => {
           <span>Mumbai vs Pune — Comparative Analysis</span>
         </div>
         <div className="text-xs text-[#64756F]">Based on Week 6–8 ML outputs</div>
+      </GlassCard>
+
+      {/* Real-Time Live Weather Observations (Open-Meteo) */}
+      <GlassCard elevated className="space-y-3.5 border-[#087F5B]/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EEF5F1] pb-2.5">
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-[#087F5B] animate-pulse" />
+            <div>
+              <h3 className="text-sm font-extrabold text-[#16352E] uppercase tracking-wide">
+                Live Atmospheric Weather Comparison
+              </h3>
+              <p className="text-[11px] text-[#64756F]">
+                Current 2-meter meteorological observations (Open-Meteo API) · Distinct from satellite LST
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => refreshWeather()}
+            disabled={weatherLoading || weatherRefreshing}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#EEF5F1] hover:bg-[#DDF5EA] text-xs font-semibold text-[#087F5B] transition-colors border border-[#DCE8E3] self-start sm:self-auto disabled:opacity-50"
+            title="Refresh current weather"
+          >
+            <RefreshCw className={`w-3 h-3 ${weatherRefreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh Feed</span>
+          </button>
+        </div>
+
+        {weatherLoading && !mumbaiWeather && !puneWeather ? (
+          <div className="py-4 text-center text-xs text-[#64756F] flex items-center justify-center gap-2">
+            <RefreshCw className="w-4 h-4 text-[#087F5B] animate-spin" />
+            <span>Fetching live weather for Mumbai &amp; Pune...</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Mumbai Live */}
+            <div className="p-3.5 rounded-xl bg-[#EEF5F1]/60 border border-[#DCE8E3] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#0F9F92] uppercase tracking-wide">Mumbai Live Weather</span>
+                <span className="text-[10px] text-[#64756F] font-mono">{mumbaiWeather?.condition ?? 'Available'}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Thermometer className="w-3 h-3 text-[#0F9F92]" />
+                    <span>Air Temp</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{mumbaiWeather?.temperature ?? '—'}°C</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Droplets className="w-3 h-3 text-sky-600" />
+                    <span>Humidity</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{mumbaiWeather?.humidity ?? '—'}%</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Wind className="w-3 h-3 text-teal-600" />
+                    <span>Wind</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{mumbaiWeather?.windSpeed ?? '—'}<span className="text-[10px]"> km/h</span></span>
+                </div>
+              </div>
+              <div className="text-[10px] text-[#64756F] flex items-center justify-between">
+                <span>Elevation: ~6m (Coastal)</span>
+                <span>Observed: {mumbaiWeather?.timestamp.slice(11, 16) ?? 'Recent'}</span>
+              </div>
+            </div>
+
+            {/* Pune Live */}
+            <div className="p-3.5 rounded-xl bg-[#EEF5F1]/60 border border-[#DCE8E3] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-[#087F5B] uppercase tracking-wide">Pune Live Weather</span>
+                <span className="text-[10px] text-[#64756F] font-mono">{puneWeather?.condition ?? 'Available'}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Thermometer className="w-3 h-3 text-[#087F5B]" />
+                    <span>Air Temp</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{puneWeather?.temperature ?? '—'}°C</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Droplets className="w-3 h-3 text-sky-600" />
+                    <span>Humidity</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{puneWeather?.humidity ?? '—'}%</span>
+                </div>
+                <div className="p-2 bg-white rounded-lg border border-[#DCE8E3]">
+                  <span className="text-[9px] uppercase font-bold text-[#64756F] flex items-center justify-center gap-0.5 mb-0.5">
+                    <Wind className="w-3 h-3 text-teal-600" />
+                    <span>Wind</span>
+                  </span>
+                  <span className="text-lg font-mono font-extrabold text-[#16352E]">{puneWeather?.windSpeed ?? '—'}<span className="text-[10px]"> km/h</span></span>
+                </div>
+              </div>
+              <div className="text-[10px] text-[#64756F] flex items-center justify-between">
+                <span>Elevation: ~560m (Plateau)</span>
+                <span>Observed: {puneWeather?.timestamp.slice(11, 16) ?? 'Recent'}</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1.5 p-2 rounded-lg bg-[#EEF5F1] text-[10px] text-[#64756F]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#087F5B] shrink-0" />
+          <span>
+            <strong>Distinction:</strong> These live readings reflect current atmospheric weather. They should not be conflated with the Landsat satellite radiometric skin LST predictions below.
+          </span>
+        </div>
       </GlassCard>
 
       {/* Key Metrics Comparison */}
